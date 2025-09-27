@@ -67,7 +67,6 @@ Global / fileServicePort := {
       .withHttpApp {
         Kleisli { req =>
           fileService[IO](FileService.Config(".")).orNotFound.run(req).map { res =>
-            // TODO find out why mime type is not auto-inferred
             if (req.uri.renderString.endsWith(".js"))
               res.withHeaders(
                 "Service-Worker-Allowed" -> "/",
@@ -78,7 +77,11 @@ Global / fileServicePort := {
         }
       }
       .withHttpWebSocketApp { wsb =>
-        HttpRoutes.of[IO] { case Method.GET -> Root => wsb.build(identity) }.orNotFound
+        HttpRoutes
+          .of[IO] {
+            case GET -> Root / "ws" => wsb.build(identity)
+          }
+          .orNotFound
       }
       .build
       .map(_.address.getPort)
